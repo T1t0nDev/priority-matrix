@@ -55,6 +55,20 @@ function getFilteredProcesses() {
   });
 }
 
+// ========== ХРАНЕНИЕ ==========
+
+function saveToStorage() {
+  var data = JSON.stringify(processes);
+  localStorage.setItem('priorityMatrix', data);
+}
+
+function loadFromStorage() {
+  var data = localStorage.getItem('priorityMatrix');
+  if (data) {
+    processes = JSON.parse(data);
+  }
+}
+
 // ========== РАСЧЁТЫ ==========
 
 function calcOperational(process) {
@@ -142,6 +156,7 @@ for (var i = 1; i <= 4; i++) {
 function renderAll() {
   renderTable();
   renderMatrix();
+  saveToStorage();
 }
 
 // ========== ДОБАВЛЕНИЕ ПРОЦЕССА ==========
@@ -238,6 +253,56 @@ function sortProcesses(field) {
   renderAll();
 }
 
+function resetData() {
+  if (confirm('Вернуть начальные данные? Все изменения будут потеряны.')) {
+    processes = initialProcesses.map(function(p) {
+      // Создаём глубокую копию каждого объекта
+      return Object.assign({}, p);
+    });
+    renderAll();
+  }
+}
+
+// ========== ЭКСПОРТ ==========
+
+function exportJSON() {
+  // Формируем данные с рассчитанными полями
+  var exportData = processes.map(function(p) {
+    return {
+      name: p.name,
+      type: p.type,
+      operationalAvg: calcOperational(p).toFixed(2),
+      strategicAvg: calcStrategic(p).toFixed(2),
+      zone: getZone(p),
+      criteria: {
+        cycleTime: p.cycleTime,
+        cost: p.cost,
+        automation: p.automation,
+        rework: p.rework,
+        strategicValue: p.strategicValue,
+        criticality: p.criticality,
+        innovation: p.innovation,
+        techDebt: p.techDebt
+      }
+    };
+  });
+
+  // Создаём файл для скачивания
+  var json = JSON.stringify(exportData, null, 2);
+  var blob = new Blob([json], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+
+  var link = document.createElement('a');
+  link.href = url;
+  link.download = 'priority-matrix.json';
+  link.click();
+
+  URL.revokeObjectURL(url);
+}
+
+// ========== ИМПОРТ ==========
+
+
 // ========== ФИЛЬТРАЦИЯ ==========
 
 var activeFilter = 'all';
@@ -250,11 +315,12 @@ function filterByZone(zoneValue) {
 
 // ========== ЗАПУСК ==========
 document.addEventListener('DOMContentLoaded', function() {
-  // Подключаем форму добавления
+  // Загружаем сохранённые данные (если есть)
+  loadFromStorage();
+
+  // Подключаем обработчики
   document.getElementById('process-form')
     .addEventListener('submit', handleAddProcess);
-
-  // Подключаем удаление через делегирование
   document.getElementById('table-body')
     .addEventListener('click', handleDelete);
 
