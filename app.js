@@ -300,8 +300,6 @@ function exportJSON() {
   URL.revokeObjectURL(url);
 }
 
-// ========== ИМПОРТ ==========
-
 
 // ========== ФИЛЬТРАЦИЯ ==========
 
